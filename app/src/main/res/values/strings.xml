@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">ScrollSense</string>
+    <string name="accessibility_service_label">ScrollSense Video Awareness</string>
+    <string name="accessibility_service_summary">Counts short-form videos locally inside your selected apps</string>
+    <string name="accessibility_service_description">ScrollSense uses this service solely on your device to detect short-form video transitions inside the apps you choose (Instagram, YouTube, Facebook, Snapchat). No passwords, messages, captions, or video content are collected or sent off-device.</string>
 </resources>

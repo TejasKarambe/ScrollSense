@@ -1,6 +1,10 @@
 package com.scrollsense.app.di
 
+import com.scrollsense.app.core.permission.AndroidPermissionManager
+import com.scrollsense.app.core.permission.PermissionManager
+import com.scrollsense.app.core.system.AndroidInstalledAppsChecker
 import com.scrollsense.app.core.system.AndroidSystemInfoProvider
+import com.scrollsense.app.core.system.InstalledAppsChecker
 import com.scrollsense.app.core.system.SystemInfoProvider
 import com.scrollsense.app.data.repository.DataStorePreferencesRepository
 import com.scrollsense.app.data.repository.RoomDatabaseStatusRepository
@@ -39,6 +43,18 @@ abstract class RepositoryModule {
     abstract fun bindSystemInfoProvider(
         impl: AndroidSystemInfoProvider,
     ): SystemInfoProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindInstalledAppsChecker(
+        impl: AndroidInstalledAppsChecker,
+    ): InstalledAppsChecker
+
+    @Binds
+    @Singleton
+    abstract fun bindPermissionManager(
+        impl: AndroidPermissionManager,
+    ): PermissionManager
 
     @Binds
     @Singleton

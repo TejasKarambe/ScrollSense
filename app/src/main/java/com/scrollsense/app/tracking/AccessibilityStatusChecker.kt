@@ -1,8 +1,8 @@
 package com.scrollsense.app.tracking
 
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
+import com.scrollsense.app.core.permission.PermissionManager
 import com.scrollsense.app.domain.model.AccessibilityServiceStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -13,20 +13,18 @@ interface AccessibilityStatusChecker {
 
 class AndroidAccessibilityStatusChecker @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val permissionManager: PermissionManager,
 ) : AccessibilityStatusChecker {
 
     override fun checkStatus(): AccessibilityServiceStatus {
         val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
             ?: return AccessibilityServiceStatus.Unavailable
 
-        val enabledServices = manager.getEnabledAccessibilityServiceList(
-            AccessibilityServiceInfo.FEEDBACK_ALL_MASK
-        )
-        val isOwnServiceEnabled = enabledServices.any { info ->
-            info.resolveInfo?.serviceInfo?.packageName == context.packageName
+        if (!manager.isEnabled && !permissionManager.isAccessibilityEnabled()) {
+            return AccessibilityServiceStatus.NotEnabled
         }
 
-        return if (isOwnServiceEnabled) {
+        return if (permissionManager.isAccessibilityEnabled()) {
             AccessibilityServiceStatus.Enabled
         } else {
             AccessibilityServiceStatus.NotEnabled

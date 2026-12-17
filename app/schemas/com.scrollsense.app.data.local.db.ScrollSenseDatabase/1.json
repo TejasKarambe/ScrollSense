@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "6abd53530053766a155d84dc9ee6cffc",
+    "identityHash": "4e1e1ef1ccf96c3257029b75d920796b",
     "entities": [
       {
-        "tableName": "video_scroll_events",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `platform` TEXT NOT NULL, `epoch_day` INTEGER NOT NULL, `timestamp_millis` INTEGER NOT NULL)",
+        "tableName": "app_metadata",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `schema_version` INTEGER NOT NULL, `initialized_at_millis` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -15,56 +15,29 @@
             "notNull": true
           },
           {
-            "fieldPath": "platform",
-            "columnName": "platform",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "epochDay",
-            "columnName": "epoch_day",
+            "fieldPath": "schemaVersion",
+            "columnName": "schema_version",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "timestampMillis",
-            "columnName": "timestamp_millis",
+            "fieldPath": "initializedAtMillis",
+            "columnName": "initialized_at_millis",
             "affinity": "INTEGER",
             "notNull": true
           }
         ],
         "primaryKey": {
-          "autoGenerate": true,
+          "autoGenerate": false,
           "columnNames": [
             "id"
           ]
-        },
-        "indices": [
-          {
-            "name": "index_video_scroll_events_epoch_day",
-            "unique": false,
-            "columnNames": [
-              "epoch_day"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_video_scroll_events_epoch_day` ON `${TABLE_NAME}` (`epoch_day`)"
-          },
-          {
-            "name": "index_video_scroll_events_epoch_day_platform",
-            "unique": false,
-            "columnNames": [
-              "epoch_day",
-              "platform"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_video_scroll_events_epoch_day_platform` ON `${TABLE_NAME}` (`epoch_day`, `platform`)"
-          }
-        ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6abd53530053766a155d84dc9ee6cffc')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4e1e1ef1ccf96c3257029b75d920796b')"
     ]
   }
 }
