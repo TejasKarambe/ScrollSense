@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.scrollsense.app.domain.model.ThemeMode
@@ -20,11 +23,52 @@ import com.scrollsense.app.domain.model.UserPreferences
 import com.scrollsense.app.presentation.theme.Spacing
 
 @Composable
+fun SettingSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = Spacing.xxs),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.semantics { contentDescription = title },
+        )
+    }
+}
+
+@Composable
 fun DailyLimitStepper(
     dailyLimit: Int,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
     modifier: Modifier = Modifier,
+    step: Int = 5,
 ) {
     ScrollSenseCard(modifier = modifier) {
         Row(
@@ -47,12 +91,12 @@ fun DailyLimitStepper(
 
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 ScrollSenseSecondaryButton(
-                    text = "-5",
+                    text = "-$step",
                     onClick = onDecrease,
                     enabled = dailyLimit > UserPreferences.MIN_DAILY_LIMIT,
                 )
                 ScrollSenseSecondaryButton(
-                    text = "+5",
+                    text = "+$step",
                     onClick = onIncrease,
                     enabled = dailyLimit < UserPreferences.MAX_DAILY_LIMIT,
                 )

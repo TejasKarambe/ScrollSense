@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -25,8 +27,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.scrollsense.app.presentation.components.LoadingStateView
 import com.scrollsense.app.presentation.home.HomeScreen
 import com.scrollsense.app.presentation.home.HomeViewModel
+import com.scrollsense.app.presentation.onboarding.OnboardingScreen
+import com.scrollsense.app.presentation.onboarding.OnboardingViewModel
 import com.scrollsense.app.presentation.settings.SettingsScreen
 import com.scrollsense.app.presentation.settings.SettingsViewModel
 import com.scrollsense.app.presentation.theme.Spacing
@@ -49,7 +54,41 @@ enum class ScrollSenseDestination(
 }
 
 @Composable
-fun ScrollSenseApp() {
+fun ScrollSenseApp(
+    isLoading: Boolean,
+    onboardingCompleted: Boolean,
+    onResumeRefresh: () -> Unit,
+) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        onResumeRefresh()
+    }
+
+    if (isLoading) {
+        LoadingStateView(message = "Loading ScrollSense...")
+        return
+    }
+
+    if (!onboardingCompleted) {
+        val onboardingViewModel: OnboardingViewModel = hiltViewModel()
+        val uiState by onboardingViewModel.uiState.collectAsStateWithLifecycle()
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            onboardingViewModel.refreshPermissions()
+        }
+        OnboardingScreen(
+            uiState = uiState,
+            onNextStep = onboardingViewModel::onNextStep,
+            onPreviousStep = onboardingViewModel::onPreviousStep,
+            onTogglePlatform = onboardingViewModel::onTogglePlatform,
+            onAdjustDailyLimit = onboardingViewModel::onAdjustDailyLimit,
+            onSetDailyLimit = onboardingViewModel::onSetDailyLimit,
+            onDisclosureAcknowledgedChanged = onboardingViewModel::onDisclosureAcknowledgedChanged,
+            onAcceptDisclosureAndOpenSettings = onboardingViewModel::onAcceptDisclosureAndOpenSettings,
+            onNotNow = onboardingViewModel::onNotNow,
+            onFinishOnboarding = onboardingViewModel::onFinishOnboarding,
+        )
+        return
+    }
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -108,6 +147,8 @@ fun ScrollSenseApp() {
                 HomeScreen(
                     uiState = uiState,
                     onRefresh = viewModel::refresh,
+                    onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
+                    onAcceptDisclosureAndOpenSettings = viewModel::acceptDisclosureAndOpenAccessibilitySettings,
                     onNavigateToSettings = { navigateTo(ScrollSenseDestination.SETTINGS) },
                 )
             }
@@ -117,7 +158,11 @@ fun ScrollSenseApp() {
                 SettingsScreen(
                     uiState = uiState,
                     onAdjustDailyLimit = viewModel::adjustDailyLimit,
+                    onPlatformToggled = viewModel::onPlatformToggled,
+                    onFloatingCounterToggled = viewModel::onFloatingCounterToggled,
                     onThemeModeSelected = viewModel::onThemeModeSelected,
+                    onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
+                    onRevisitOnboarding = viewModel::onRevisitOnboarding,
                 )
             }
         }

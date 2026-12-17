@@ -1,6 +1,7 @@
 package com.scrollsense.app.core.permission
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -45,10 +46,10 @@ class AndroidPermissionManager @Inject constructor(
         val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return if (intent.resolveActivity(context.packageManager) != null) {
+        return try {
             context.startActivity(intent)
             true
-        } else {
+        } catch (_: ActivityNotFoundException) {
             false
         }
     }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.scrollsense.app.core.permission.PermissionManager
 import com.scrollsense.app.domain.model.ThemeMode
 import com.scrollsense.app.domain.repository.PreferencesRepository
 import com.scrollsense.app.presentation.navigation.ScrollSenseApp
@@ -21,17 +22,35 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
+data class MainUiState(
+    val isLoading: Boolean = true,
+    val onboardingCompleted: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+)
+
 @HiltViewModel
 class MainViewModel @Inject constructor(
     preferencesRepository: PreferencesRepository,
+    private val permissionManager: PermissionManager,
 ) : ViewModel() {
-    val themeMode: StateFlow<ThemeMode> = preferencesRepository.preferences
-        .map { it.themeMode }
+
+    val uiState: StateFlow<MainUiState> = preferencesRepository.preferences
+        .map { prefs ->
+            MainUiState(
+                isLoading = false,
+                onboardingCompleted = prefs.onboardingCompleted,
+                themeMode = prefs.themeMode,
+            )
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
-            initialValue = ThemeMode.SYSTEM,
+            initialValue = MainUiState(),
         )
+
+    fun refreshPermissionStatus() {
+        permissionManager.refreshPermissionStatus()
+    }
 }
 
 @AndroidEntryPoint
@@ -43,9 +62,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val themeMode by mainViewModel.themeMode.collectAsStateWithLifecycle()
-            ScrollSenseTheme(themeMode = themeMode) {
-                ScrollSenseApp()
+            val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
+            ScrollSenseTheme(themeMode = uiState.themeMode) {
+                ScrollSenseApp(
+                    isLoading = uiState.isLoading,
+                    onboardingCompleted = uiState.onboardingCompleted,
+                    onResumeRefresh = mainViewModel::refreshPermissionStatus,
+                )
             }
         }
     }

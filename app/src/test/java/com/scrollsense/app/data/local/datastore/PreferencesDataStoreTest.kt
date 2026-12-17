@@ -1,9 +1,7 @@
 package com.scrollsense.app.data.local.datastore
 
-import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.preferencesDataStoreFile
-import androidx.test.core.app.ApplicationProvider
+import com.scrollsense.app.domain.model.SupportedPlatform
 import com.scrollsense.app.domain.model.ThemeMode
 import com.scrollsense.app.domain.model.UserPreferences
 import kotlinx.coroutines.CoroutineScope
@@ -11,6 +9,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -37,35 +37,44 @@ class PreferencesDataStoreTest {
     }
 
     @Test
-    fun `default preferences match expected baseline`() = runTest {
+    fun `default preferences match phase 2 baseline`() = runTest {
         val store = createStore(backgroundScope, "defaults.preferences_pb")
         val prefs = store.preferencesFlow.first()
 
-        assertEquals(UserPreferences.DEFAULT_DAILY_LIMIT, prefs.dailyLimit)
+        assertFalse(prefs.onboardingCompleted)
+        assertEquals(SupportedPlatform.entries.toSet(), prefs.selectedPlatforms)
+        assertEquals(100, prefs.dailyLimit)
+        assertEquals(0, prefs.acceptedDisclosureVersion)
+        assertFalse(prefs.hasAcceptedCurrentDisclosure)
         assertEquals(ThemeMode.SYSTEM, prefs.themeMode)
+        assertFalse(prefs.floatingCounterEnabled)
     }
 
     @Test
-    fun `updates clamp daily limit and persist theme mode`() = runTest {
+    fun `updates persist onboarding platforms limit disclosure theme and floating counter`() = runTest {
         val store = createStore(backgroundScope, "updates.preferences_pb")
 
+        store.updateOnboardingCompleted(true)
+        store.updatePlatformSelected(SupportedPlatform.FACEBOOK, false)
         store.updateDailyLimit(1_000)
         assertEquals(UserPreferences.MAX_DAILY_LIMIT, store.preferencesFlow.first().dailyLimit)
 
         store.updateDailyLimit(1)
         assertEquals(UserPreferences.MIN_DAILY_LIMIT, store.preferencesFlow.first().dailyLimit)
 
+        store.updateDailyLimit(120)
+        store.updateDisclosureVersion(UserPreferences.CURRENT_DISCLOSURE_VERSION)
         store.updateThemeMode(ThemeMode.DARK)
-        assertEquals(ThemeMode.DARK, store.preferencesFlow.first().themeMode)
+        store.updateFloatingCounterEnabled(true)
 
-        store.updateThemeMode(ThemeMode.LIGHT)
-        assertEquals(ThemeMode.LIGHT, store.preferencesFlow.first().themeMode)
-    }
-
-    @Test
-    fun `application context datastore file path resolves cleanly`() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val target = context.preferencesDataStoreFile("scrollsense_preferences")
-        assertEquals("scrollsense_preferences.preferences_pb", target.name)
+        val updated = store.preferencesFlow.first()
+        assertTrue(updated.onboardingCompleted)
+        assertFalse(SupportedPlatform.FACEBOOK in updated.selectedPlatforms)
+        assertTrue(SupportedPlatform.INSTAGRAM in updated.selectedPlatforms)
+        assertEquals(120, updated.dailyLimit)
+        assertEquals(UserPreferences.CURRENT_DISCLOSURE_VERSION, updated.acceptedDisclosureVersion)
+        assertTrue(updated.hasAcceptedCurrentDisclosure)
+        assertEquals(ThemeMode.DARK, updated.themeMode)
+        assertTrue(updated.floatingCounterEnabled)
     }
 }

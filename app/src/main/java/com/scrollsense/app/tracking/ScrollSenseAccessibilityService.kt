@@ -66,17 +66,21 @@ class ScrollSenseAccessibilityService : AccessibilityService() {
 
     internal fun applyPackageFilter(selectedPlatforms: Set<SupportedPlatform>) {
         val currentInfo = serviceInfo ?: return
-        // Android treats null or empty packageNames as matching ALL packages;
-        // use an inert sentinel package when the user deselects all platforms.
-        currentInfo.packageNames = if (selectedPlatforms.isEmpty()) {
-            arrayOf(NO_PACKAGES_SENTINEL)
-        } else {
-            selectedPlatforms.map { it.packageName }.toTypedArray()
-        }
+        currentInfo.packageNames = resolvePackageNames(selectedPlatforms)
         serviceInfo = currentInfo
     }
 
     internal companion object {
         const val NO_PACKAGES_SENTINEL = "com.scrollsense.app.no_selected_packages"
+
+        fun resolvePackageNames(selectedPlatforms: Set<SupportedPlatform>): Array<String> {
+            // Android treats null or empty packageNames as matching ALL packages;
+            // use an inert sentinel package when the user deselects all platforms.
+            return if (selectedPlatforms.isEmpty()) {
+                arrayOf(NO_PACKAGES_SENTINEL)
+            } else {
+                selectedPlatforms.map { it.packageName }.toTypedArray()
+            }
+        }
     }
 }
