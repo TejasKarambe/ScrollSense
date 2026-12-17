@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -48,13 +49,20 @@ class PreferencesDataStore @Inject constructor(
                 acceptedDisclosureVersion = prefs[Keys.DISCLOSURE_VERSION] ?: 0,
                 themeMode = themeMode,
                 floatingCounterEnabled = prefs[Keys.FLOATING_COUNTER_ENABLED] ?: false,
+                notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
+                overlayXFraction = (prefs[Keys.OVERLAY_X_FRACTION]
+                    ?: UserPreferences.DEFAULT_OVERLAY_X_FRACTION).coerceIn(0f, 1f),
+                overlayYFraction = (prefs[Keys.OVERLAY_Y_FRACTION]
+                    ?: UserPreferences.DEFAULT_OVERLAY_Y_FRACTION).coerceIn(0f, 1f),
+                lastApproachingNotificationDate = prefs[Keys.LAST_APPROACHING_DATE],
+                lastLimitReachedNotificationDate = prefs[Keys.LAST_LIMIT_REACHED_DATE],
+                lastSummaryNotificationDate = prefs[Keys.LAST_SUMMARY_DATE],
+                lastKnownServiceConnected = prefs[Keys.LAST_KNOWN_SERVICE_CONNECTED],
             )
         }
 
     suspend fun updateOnboardingCompleted(completed: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[Keys.ONBOARDING_COMPLETED] = completed
-        }
+        dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 
     suspend fun updatePlatformSelected(platform: SupportedPlatform, selected: Boolean) {
@@ -71,27 +79,46 @@ class PreferencesDataStore @Inject constructor(
 
     suspend fun updateDailyLimit(limit: Int) {
         val clamped = limit.coerceIn(UserPreferences.MIN_DAILY_LIMIT, UserPreferences.MAX_DAILY_LIMIT)
-        dataStore.edit { prefs ->
-            prefs[Keys.DAILY_LIMIT] = clamped
-        }
+        dataStore.edit { it[Keys.DAILY_LIMIT] = clamped }
     }
 
     suspend fun updateDisclosureVersion(version: Int) {
-        dataStore.edit { prefs ->
-            prefs[Keys.DISCLOSURE_VERSION] = version.coerceAtLeast(0)
-        }
+        dataStore.edit { it[Keys.DISCLOSURE_VERSION] = version.coerceAtLeast(0) }
     }
 
     suspend fun updateThemeMode(themeMode: ThemeMode) {
-        dataStore.edit { prefs ->
-            prefs[Keys.THEME_MODE] = themeMode.name
-        }
+        dataStore.edit { it[Keys.THEME_MODE] = themeMode.name }
     }
 
     suspend fun updateFloatingCounterEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.FLOATING_COUNTER_ENABLED] = enabled }
+    }
+
+    suspend fun updateNotificationsEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+    }
+
+    suspend fun updateOverlayPosition(xFraction: Float, yFraction: Float) {
         dataStore.edit { prefs ->
-            prefs[Keys.FLOATING_COUNTER_ENABLED] = enabled
+            prefs[Keys.OVERLAY_X_FRACTION] = xFraction.coerceIn(0f, 1f)
+            prefs[Keys.OVERLAY_Y_FRACTION] = yFraction.coerceIn(0f, 1f)
         }
+    }
+
+    suspend fun updateLastApproachingDate(localDate: String) {
+        dataStore.edit { it[Keys.LAST_APPROACHING_DATE] = localDate }
+    }
+
+    suspend fun updateLastLimitReachedDate(localDate: String) {
+        dataStore.edit { it[Keys.LAST_LIMIT_REACHED_DATE] = localDate }
+    }
+
+    suspend fun updateLastSummaryDate(localDate: String) {
+        dataStore.edit { it[Keys.LAST_SUMMARY_DATE] = localDate }
+    }
+
+    suspend fun updateLastKnownServiceConnected(connected: Boolean) {
+        dataStore.edit { it[Keys.LAST_KNOWN_SERVICE_CONNECTED] = connected }
     }
 
     private object Keys {
@@ -101,5 +128,12 @@ class PreferencesDataStore @Inject constructor(
         val DISCLOSURE_VERSION = intPreferencesKey("accessibility_disclosure_version")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val FLOATING_COUNTER_ENABLED = booleanPreferencesKey("floating_counter_enabled")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val OVERLAY_X_FRACTION = floatPreferencesKey("overlay_x_fraction")
+        val OVERLAY_Y_FRACTION = floatPreferencesKey("overlay_y_fraction")
+        val LAST_APPROACHING_DATE = stringPreferencesKey("last_approaching_notification_date")
+        val LAST_LIMIT_REACHED_DATE = stringPreferencesKey("last_limit_reached_notification_date")
+        val LAST_SUMMARY_DATE = stringPreferencesKey("last_summary_notification_date")
+        val LAST_KNOWN_SERVICE_CONNECTED = booleanPreferencesKey("last_known_service_connected")
     }
 }

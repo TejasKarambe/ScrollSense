@@ -1,0 +1,14 @@
+package com.scrollsense.app.tracking.config
+
+import com.scrollsense.app.domain.model.SupportedPlatform
+
+data class PlatformDetectionConfig(
+    val platform: SupportedPlatform,
+    val isConfirmed: Boolean,
+    val unsupportedReason: String?,
+    val targetActivityHints: Set<String>,
+    val targetSurfaceViewIds: Set<String>,
+    val excludedSurfaceViewIds: Set<String>,
+    val pagerViewIds: Set<String>,
+    val pagerClassNames: Set<String>,
+)

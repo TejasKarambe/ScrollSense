@@ -37,4 +37,28 @@ class DataStorePreferencesRepository @Inject constructor(
     override suspend fun setFloatingCounterEnabled(enabled: Boolean) {
         preferencesDataStore.updateFloatingCounterEnabled(enabled)
     }
+
+    override suspend fun setNotificationsEnabled(enabled: Boolean) {
+        preferencesDataStore.updateNotificationsEnabled(enabled)
+    }
+
+    override suspend fun setOverlayPosition(xFraction: Float, yFraction: Float) {
+        preferencesDataStore.updateOverlayPosition(xFraction, yFraction)
+    }
+
+    override suspend fun markApproachingNotified(localDate: String) {
+        preferencesDataStore.updateLastApproachingDate(localDate)
+    }
+
+    override suspend fun markLimitReachedNotified(localDate: String) {
+        preferencesDataStore.updateLastLimitReachedDate(localDate)
+    }
+
+    override suspend fun markSummaryNotified(localDate: String) {
+        preferencesDataStore.updateLastSummaryDate(localDate)
+    }
+
+    override suspend fun setLastKnownServiceConnected(connected: Boolean) {
+        preferencesDataStore.updateLastKnownServiceConnected(connected)
+    }
 }

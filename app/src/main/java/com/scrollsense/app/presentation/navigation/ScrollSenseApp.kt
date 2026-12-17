@@ -3,6 +3,7 @@ package com.scrollsense.app.presentation.navigation
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +36,7 @@ import com.scrollsense.app.presentation.onboarding.OnboardingViewModel
 import com.scrollsense.app.presentation.settings.SettingsScreen
 import com.scrollsense.app.presentation.settings.SettingsViewModel
 import com.scrollsense.app.presentation.theme.Spacing
+import com.scrollsense.app.tracking.inspector.InspectorFeatureEntry
 
 enum class ScrollSenseDestination(
     val route: String,
@@ -45,6 +47,11 @@ enum class ScrollSenseDestination(
         route = "home",
         label = "Home",
         icon = Icons.Outlined.Home,
+    ),
+    INSPECTOR(
+        route = "inspector",
+        label = "Inspector",
+        icon = Icons.Outlined.BugReport,
     ),
     SETTINGS(
         route = "settings",
@@ -57,6 +64,7 @@ enum class ScrollSenseDestination(
 fun ScrollSenseApp(
     isLoading: Boolean,
     onboardingCompleted: Boolean,
+    inspectorFeatureEntry: InspectorFeatureEntry,
     onResumeRefresh: () -> Unit,
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -89,6 +97,10 @@ fun ScrollSenseApp(
         return
     }
 
+    val destinations = ScrollSenseDestination.entries.filter { destination ->
+        destination != ScrollSenseDestination.INSPECTOR || inspectorFeatureEntry.isAvailable
+    }
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -115,7 +127,7 @@ fun ScrollSenseApp(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp,
                 ) {
-                    ScrollSenseDestination.entries.forEach { destination ->
+                    destinations.forEach { destination ->
                         val selected = currentDestination?.hierarchy?.any {
                             it.route == destination.route
                         } == true
@@ -151,6 +163,11 @@ fun ScrollSenseApp(
                     onAcceptDisclosureAndOpenSettings = viewModel::acceptDisclosureAndOpenAccessibilitySettings,
                     onNavigateToSettings = { navigateTo(ScrollSenseDestination.SETTINGS) },
                 )
+            }
+            if (inspectorFeatureEntry.isAvailable) {
+                composable(ScrollSenseDestination.INSPECTOR.route) {
+                    inspectorFeatureEntry.InspectorContent()
+                }
             }
             composable(ScrollSenseDestination.SETTINGS.route) {
                 val viewModel: SettingsViewModel = hiltViewModel()

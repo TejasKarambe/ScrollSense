@@ -5,6 +5,7 @@ import android.view.accessibility.AccessibilityEvent
 import com.scrollsense.app.core.permission.PermissionManager
 import com.scrollsense.app.domain.model.SupportedPlatform
 import com.scrollsense.app.domain.repository.PreferencesRepository
+import com.scrollsense.app.tracking.inspector.AccessibilityInspectorBridge
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,10 +17,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * AccessibilityService declaration for Phase 2.
+ * AccessibilityService for ScrollSense.
  *
- * Scopes package monitoring strictly to user-selected supported apps.
- * Video event counting is intentionally deferred to the counting phase.
+ * Phase 2/3 scope: restricts package monitoring to selected apps and forwards
+ * Instagram accessibility events to the debug-only inspector bridge.
+ * Production video counting is intentionally not implemented yet.
  */
 @AndroidEntryPoint
 class ScrollSenseAccessibilityService : AccessibilityService() {
@@ -29,6 +31,9 @@ class ScrollSenseAccessibilityService : AccessibilityService() {
 
     @Inject
     lateinit var permissionManager: PermissionManager
+
+    @Inject
+    lateinit var inspectorBridge: AccessibilityInspectorBridge
 
     private var serviceScope: CoroutineScope? = null
 
@@ -50,7 +55,25 @@ class ScrollSenseAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Video counting logic will be implemented in the tracking phase.
+        if (event == null) return
+        val packageName = event.packageName?.toString() ?: return
+        if (packageName != SupportedPlatform.INSTAGRAM.packageName) return
+
+        val eventType = event.eventType
+        if (eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
+            eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED
+        ) {
+            return
+        }
+
+        inspectorBridge.onAccessibilityEvent(event) {
+            try {
+                rootInActiveWindow
+            } catch (_: SecurityException) {
+                null
+            }
+        }
     }
 
     override fun onInterrupt() {

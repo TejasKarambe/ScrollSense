@@ -11,7 +11,8 @@
 bin/
 gen/
 out/
-release/
+/release/
+/app/release/
 
 # Gradle files
 .gradle/

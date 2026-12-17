@@ -14,6 +14,7 @@ import com.scrollsense.app.domain.model.ThemeMode
 import com.scrollsense.app.domain.repository.PreferencesRepository
 import com.scrollsense.app.presentation.navigation.ScrollSenseApp
 import com.scrollsense.app.presentation.theme.ScrollSenseTheme
+import com.scrollsense.app.tracking.inspector.InspectorFeatureEntry
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,6 +59,9 @@ class MainActivity : ComponentActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
 
+    @Inject
+    lateinit var inspectorFeatureEntry: InspectorFeatureEntry
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -67,6 +71,7 @@ class MainActivity : ComponentActivity() {
                 ScrollSenseApp(
                     isLoading = uiState.isLoading,
                     onboardingCompleted = uiState.onboardingCompleted,
+                    inspectorFeatureEntry = inspectorFeatureEntry,
                     onResumeRefresh = mainViewModel::refreshPermissionStatus,
                 )
             }
