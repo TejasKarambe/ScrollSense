@@ -1,5 +1,9 @@
 package com.scrollsense.app.presentation.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,6 +26,7 @@ import com.scrollsense.app.presentation.components.SettingSwitchRow
 import com.scrollsense.app.presentation.components.StatusInfoRow
 import com.scrollsense.app.presentation.components.ThemeModeSelector
 import com.scrollsense.app.presentation.theme.Spacing
+import com.scrollsense.app.tracking.adapters.PlatformSupportStatus
 
 @Composable
 fun SettingsScreen(
@@ -29,9 +34,13 @@ fun SettingsScreen(
     onAdjustDailyLimit: (Int) -> Unit,
     onPlatformToggled: (SupportedPlatform, Boolean) -> Unit,
     onFloatingCounterToggled: (Boolean) -> Unit,
+    onNotificationsToggled: (Boolean) -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
+    onDisableAccessibilityService: () -> Unit,
     onRevisitOnboarding: () -> Unit,
+    onExportToUri: (android.net.Uri) -> Unit,
+    onRefreshPermissions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.isLoading) {
@@ -40,6 +49,20 @@ fun SettingsScreen(
             modifier = modifier,
         )
         return
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            onExportToUri(uri)
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) {
+        onRefreshPermissions()
     }
 
     val prefs = uiState.preferences
@@ -57,7 +80,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "Local DataStore preferences",
+                    text = "Local DataStore & device controls",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -96,15 +119,19 @@ fun SettingsScreen(
 
         item {
             ScrollSenseCard {
-                uiState.platformItems.forEachIndexed { index, item ->
-                    val statusText = if (item.isInstalled) "Installed" else "Not installed"
+                uiState.platformRows.forEachIndexed { index, row ->
+                    val installedLabel = if (row.item.isInstalled) "Installed" else "Not installed"
+                    val supportLabel = when (val status = row.supportStatus) {
+                        PlatformSupportStatus.Supported -> "Supported"
+                        is PlatformSupportStatus.Unsupported -> "Unsupported (${status.reason})"
+                    }
                     SettingSwitchRow(
-                        title = "${item.platform.appName} (${item.platform.shortVideoLabel})",
-                        subtitle = statusText,
-                        checked = item.isSelected,
-                        onCheckedChange = { checked -> onPlatformToggled(item.platform, checked) },
+                        title = "${row.item.platform.appName} (${row.item.platform.shortVideoLabel})",
+                        subtitle = "$installedLabel • $supportLabel",
+                        checked = row.item.isSelected,
+                        onCheckedChange = { checked -> onPlatformToggled(row.item.platform, checked) },
                     )
-                    if (index < uiState.platformItems.lastIndex) {
+                    if (index < uiState.platformRows.lastIndex) {
                         HorizontalDivider(
                             thickness = Spacing.hairline,
                             color = MaterialTheme.colorScheme.outline,
@@ -115,14 +142,14 @@ fun SettingsScreen(
         }
 
         item {
-            SectionHeader(title = "Display & Permissions")
+            SectionHeader(title = "Overlay & Notifications")
         }
 
         item {
             ScrollSenseCard {
                 SettingSwitchRow(
-                    title = "Floating counter preference",
-                    subtitle = "Saved locally for overlay counter phase.",
+                    title = "Floating counter bubble",
+                    subtitle = "Displays a draggable bubble via TYPE_ACCESSIBILITY_OVERLAY on positively identified short-video screens.",
                     checked = prefs.floatingCounterEnabled,
                     onCheckedChange = onFloatingCounterToggled,
                 )
@@ -130,15 +157,67 @@ fun SettingsScreen(
                     thickness = Spacing.hairline,
                     color = MaterialTheme.colorScheme.outline,
                 )
+                SettingSwitchRow(
+                    title = "Wellbeing notifications",
+                    subtitle = "Alerts for daily limits, summaries, and tracking status.",
+                    checked = prefs.notificationsEnabled,
+                    onCheckedChange = onNotificationsToggled,
+                )
+                StatusInfoRow(
+                    label = "Notification permission",
+                    value = if (uiState.hasNotificationPermission) "Granted" else "Not granted",
+                )
+                if (!uiState.hasNotificationPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ScrollSenseSecondaryButton(
+                        text = "Allow Notifications",
+                        onClick = {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
+        item {
+            SectionHeader(title = "Permissions & Data Export")
+        }
+
+        item {
+            ScrollSenseCard {
                 StatusInfoRow(
                     label = "Accessibility service",
                     value = if (uiState.isAccessibilityEnabled) "Enabled" else "Not enabled",
                 )
+                if (uiState.isAccessibilityEnabled) {
+                    Text(
+                        text = "Google Pay and banking apps often block payments while an Accessibility Service is active. Turn off tracking before making payments.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ScrollSenseSecondaryButton(
+                        text = "Turn Off Tracking (for Payments)",
+                        onClick = onDisableAccessibilityService,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 ScrollSenseSecondaryButton(
                     text = "Open Accessibility Settings",
                     onClick = onOpenAccessibilitySettings,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                ScrollSenseSecondaryButton(
+                    text = "Export Local Data (JSON)",
+                    onClick = { exportLauncher.launch("scrollsense-export.json") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                uiState.exportStatusMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 ScrollSenseSecondaryButton(
                     text = "Review Onboarding & Disclosure",
                     onClick = onRevisitOnboarding,

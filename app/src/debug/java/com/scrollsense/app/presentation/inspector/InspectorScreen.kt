@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import com.scrollsense.app.domain.model.SupportedPlatform
 import com.scrollsense.app.presentation.components.ScrollSenseCard
 import com.scrollsense.app.presentation.components.ScrollSenseSecondaryButton
 import com.scrollsense.app.presentation.components.SectionHeader
@@ -61,7 +60,7 @@ fun InspectorScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "Debug-only local viewer for ${SupportedPlatform.INSTAGRAM.packageName}",
+                    text = "Debug-only local viewer for supported short-video apps",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -136,16 +135,16 @@ fun InspectorScreen(
         if (uiState.events.isEmpty()) {
             item {
                 ScrollSenseCard(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
-                    Text(
-                        text = "No Instagram accessibility events recorded yet.",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = "Enable ScrollSense in Accessibility Settings, open Instagram, and navigate Feeds, Reels, Explore, Search, Profile, Comments, DMs, and Stories.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Text(
+                    text = "No supported app accessibility events recorded yet.",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "Enable ScrollSense in Accessibility Settings, open Instagram, YouTube, Facebook, or Snapchat, then return here and tap Copy Report.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 }
             }
         } else {
@@ -256,7 +255,7 @@ private fun EventRowCard(
                 )
             }
             Text(
-                text = "Class: ${record.windowClassName} • Nodes: ${record.totalNodesCaptured} • IDs: ${record.resourceIds.size}",
+                text = "${record.packageName} • ${record.windowClassName} • Nodes: ${record.totalNodesCaptured} • IDs: ${record.resourceIds.size}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -75,6 +75,16 @@ class OnboardingViewModelTest {
         override suspend fun setFloatingCounterEnabled(enabled: Boolean) {
             state.update { it.copy(floatingCounterEnabled = enabled) }
         }
+
+        override suspend fun setNotificationsEnabled(enabled: Boolean) {
+            state.update { it.copy(notificationsEnabled = enabled) }
+        }
+
+        override suspend fun setOverlayPosition(xFraction: Float, yFraction: Float) {}
+        override suspend fun markApproachingNotified(localDate: String) {}
+        override suspend fun markLimitReachedNotified(localDate: String) {}
+        override suspend fun markSummaryNotified(localDate: String) {}
+        override suspend fun setLastKnownServiceConnected(connected: Boolean) {}
     }
 
     private class FakePermissionManager : PermissionManager {
@@ -85,6 +95,10 @@ class OnboardingViewModelTest {
         override fun isAccessibilityEnabled(): Boolean = state.value
         override fun openAccessibilitySettings(): Boolean {
             settingsOpenedCount++
+            return true
+        }
+        override fun disableAccessibilityService(): Boolean {
+            state.value = false
             return true
         }
         override fun refreshPermissionStatus() {}

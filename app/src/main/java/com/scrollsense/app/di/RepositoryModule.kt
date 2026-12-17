@@ -8,8 +8,12 @@ import com.scrollsense.app.core.system.InstalledAppsChecker
 import com.scrollsense.app.core.system.SystemInfoProvider
 import com.scrollsense.app.data.repository.DataStorePreferencesRepository
 import com.scrollsense.app.data.repository.RoomDatabaseStatusRepository
+import com.scrollsense.app.data.repository.RoomUsageRepository
 import com.scrollsense.app.domain.repository.DatabaseStatusRepository
 import com.scrollsense.app.domain.repository.PreferencesRepository
+import com.scrollsense.app.domain.repository.UsageRepository
+import com.scrollsense.app.domain.util.DateProvider
+import com.scrollsense.app.domain.util.SystemDateProvider
 import com.scrollsense.app.notifications.AndroidNotificationStatusChecker
 import com.scrollsense.app.notifications.NotificationStatusChecker
 import com.scrollsense.app.overlay.AndroidOverlayPermissionChecker
@@ -34,9 +38,21 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindUsageRepository(
+        impl: RoomUsageRepository,
+    ): UsageRepository
+
+    @Binds
+    @Singleton
     abstract fun bindPreferencesRepository(
         impl: DataStorePreferencesRepository,
     ): PreferencesRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDateProvider(
+        impl: SystemDateProvider,
+    ): DateProvider
 
     @Binds
     @Singleton

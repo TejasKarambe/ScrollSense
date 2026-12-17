@@ -25,10 +25,10 @@ class MainActivityNavigationTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun `first launch completes onboarding navigates home and switches theme`() {
+    fun `first launch completes onboarding navigates home stats and switches theme`() {
         composeRule.waitForIdle()
 
-        // Screen 1: Welcome (wait for initial DataStore read)
+        // Screen 1: Welcome
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             composeRule.onAllNodesWithText("Welcome to ScrollSense")
                 .fetchSemanticsNodes().isNotEmpty()
@@ -43,7 +43,7 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithText("Continue").performClick()
         composeRule.waitForIdle()
 
-        // Screen 3: Daily goal (default 100)
+        // Screen 3: Daily goal
         composeRule.onNodeWithText("Set your daily goal").assertIsDisplayed()
         composeRule.onNodeWithText("100 videos per day").assertIsDisplayed()
         composeRule.onNodeWithText("+10").performClick()
@@ -51,7 +51,6 @@ class MainActivityNavigationTest {
             composeRule.onAllNodesWithText("110 videos per day")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("110 videos per day").assertIsDisplayed()
         composeRule.onNodeWithText("Continue").performClick()
         composeRule.waitForIdle()
 
@@ -61,14 +60,18 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithText("Not Now").performClick()
         composeRule.waitForIdle()
 
-        // Home screen with Room & permission status (wait for IO initialization)
+        // Home dashboard using real Room state (0 videos today • Healthy)
         composeRule.waitUntil(timeoutMillis = 5_000L) {
-            composeRule.onAllNodesWithText("Initialized (scrollsense.db, v1)")
+            composeRule.onAllNodesWithText("videos today • Healthy")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("ScrollSense").assertIsDisplayed()
-        composeRule.onNodeWithText("Initialized (scrollsense.db, v1)").assertIsDisplayed()
-        composeRule.onNodeWithText("Not enabled").assertIsDisplayed()
+        composeRule.onNodeWithText("0").assertIsDisplayed()
+        composeRule.onNodeWithText("videos today • Healthy").assertIsDisplayed()
+
+        // Navigate to Stats
+        composeRule.onNodeWithText("Stats").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Statistics & History").assertIsDisplayed()
 
         // Navigate to Settings and switch theme
         composeRule.onNodeWithText("Settings").performClick()
@@ -86,6 +89,6 @@ class MainActivityNavigationTest {
         // Navigate back to Home
         composeRule.onNodeWithText("Home").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Environment Status", ignoreCase = true).assertIsDisplayed()
+        composeRule.onNodeWithText("videos today • Healthy").assertIsDisplayed()
     }
 }

@@ -13,5 +13,8 @@ data class AccessibilityEventSnapshot(
     val viewIds: Set<String>,
     val classNames: Set<String>,
     val hasScrollablePager: Boolean,
+    val hasEditText: Boolean = false,
+    val recyclerViewCount: Int = 0,
+    val matchedContentDescriptions: Set<String> = emptySet(),
     val structuralPageKey: String?,
 )

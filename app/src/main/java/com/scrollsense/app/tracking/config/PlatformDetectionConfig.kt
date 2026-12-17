@@ -11,4 +11,9 @@ data class PlatformDetectionConfig(
     val excludedSurfaceViewIds: Set<String>,
     val pagerViewIds: Set<String>,
     val pagerClassNames: Set<String>,
+    val pageContainerViewId: String? = null,
+    val targetSurfaceContentDescriptions: Set<String> = emptySet(),
+    val pageContainerContentDescription: String? = null,
+    val stopCaptureBeforeViewId: String? = null,
+    val captureTextInPageContainer: Boolean = false,
 )

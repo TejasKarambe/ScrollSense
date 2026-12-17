@@ -65,7 +65,14 @@ class InspectorViewModel @Inject constructor(
 
     fun buildLocalDiagnosticReport(): String {
         val state = uiState.value
-        val eventsToInclude = state.events.takeLast(MAX_EXPORTED_EVENTS)
+        val withHierarchy = state.events
+            .filter { it.rootAvailable && it.totalNodesCaptured > 0 }
+            .takeLast(MAX_HIERARCHY_EVENTS)
+        val recentTail = state.events.takeLast(MAX_EXPORTED_EVENTS)
+        val eventsToInclude = (withHierarchy + recentTail)
+            .distinctBy { it.sequenceNumber }
+            .takeLast(MAX_EXPORTED_EVENTS)
+            .sortedBy { it.sequenceNumber }
         if (eventsToInclude.isEmpty()) {
             return "ScrollSense Accessibility Inspector: no Instagram events recorded."
         }
@@ -87,5 +94,6 @@ class InspectorViewModel @Inject constructor(
 
     private companion object {
         const val MAX_EXPORTED_EVENTS = 10
+        const val MAX_HIERARCHY_EVENTS = 6
     }
 }

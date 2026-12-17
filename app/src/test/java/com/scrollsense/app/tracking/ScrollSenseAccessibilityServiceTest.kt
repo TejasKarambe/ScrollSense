@@ -23,4 +23,33 @@ class ScrollSenseAccessibilityServiceTest {
         assertEquals(ScrollSenseAccessibilityService.NO_PACKAGES_SENTINEL, emptySelection[0])
         assertFalse(emptySelection.isEmpty())
     }
+
+    @Test
+    fun `requestDisableSelf returns false when no active service instance exists`() {
+        assertFalse(ScrollSenseAccessibilityService.requestDisableSelf())
+    }
+
+    @Test
+    fun `isRootCompatibleWithPackage rejects cross-app launcher hierarchy leaks`() {
+        assertFalse(
+            ScrollSenseAccessibilityService.isRootCompatibleWithPackage(
+                rootPackage = "com.nothing.launcher",
+                eventPackage = "com.instagram.android",
+            )
+        )
+        assertEquals(
+            true,
+            ScrollSenseAccessibilityService.isRootCompatibleWithPackage(
+                rootPackage = "com.instagram.android",
+                eventPackage = "com.instagram.android",
+            )
+        )
+        assertEquals(
+            true,
+            ScrollSenseAccessibilityService.isRootCompatibleWithPackage(
+                rootPackage = null,
+                eventPackage = "com.instagram.android",
+            )
+        )
+    }
 }

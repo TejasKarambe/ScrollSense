@@ -22,6 +22,16 @@ sealed interface SurfaceEvaluation {
 interface PlatformDetectionAdapter {
     val platform: SupportedPlatform
     val supportStatus: PlatformSupportStatus
+    val pageContainerViewId: String?
+        get() = null
+    val pageContainerContentDescription: String?
+        get() = null
+    val markerContentDescriptions: Set<String>
+        get() = emptySet()
+    val stopCaptureBeforeViewId: String?
+        get() = null
+    val captureTextInPageContainer: Boolean
+        get() = false
     fun evaluateSurface(snapshot: AccessibilityEventSnapshot): SurfaceEvaluation
 }
 

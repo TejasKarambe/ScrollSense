@@ -44,6 +44,12 @@ android {
         buildConfig = true
     }
 
+    sourceSets {
+        getByName("main") {
+            assets.srcDirs("src/main/assets", "src/assets")
+        }
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

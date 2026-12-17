@@ -1,5 +1,6 @@
 package com.scrollsense.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,11 +13,13 @@ import androidx.lifecycle.viewModelScope
 import com.scrollsense.app.core.permission.PermissionManager
 import com.scrollsense.app.domain.model.ThemeMode
 import com.scrollsense.app.domain.repository.PreferencesRepository
+import com.scrollsense.app.overlay.RestrictionOverlayManager
 import com.scrollsense.app.presentation.navigation.ScrollSenseApp
 import com.scrollsense.app.presentation.theme.ScrollSenseTheme
 import com.scrollsense.app.tracking.inspector.InspectorFeatureEntry
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -58,6 +61,7 @@ class MainViewModel @Inject constructor(
 class MainActivity : ComponentActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
+    private val openUnlockTaskRequested = MutableStateFlow(false)
 
     @Inject
     lateinit var inspectorFeatureEntry: InspectorFeatureEntry
@@ -65,16 +69,33 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleUnlockTaskIntent(intent)
         setContent {
             val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
+            val unlockTaskRequested by openUnlockTaskRequested.collectAsStateWithLifecycle()
             ScrollSenseTheme(themeMode = uiState.themeMode) {
                 ScrollSenseApp(
                     isLoading = uiState.isLoading,
                     onboardingCompleted = uiState.onboardingCompleted,
                     inspectorFeatureEntry = inspectorFeatureEntry,
+                    openUnlockTaskRequested = unlockTaskRequested,
+                    onUnlockTaskRequestConsumed = { openUnlockTaskRequested.value = false },
                     onResumeRefresh = mainViewModel::refreshPermissionStatus,
                 )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleUnlockTaskIntent(intent)
+    }
+
+    private fun handleUnlockTaskIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(RestrictionOverlayManager.EXTRA_OPEN_UNLOCK_TASK, false) == true) {
+            openUnlockTaskRequested.value = true
+            intent.removeExtra(RestrictionOverlayManager.EXTRA_OPEN_UNLOCK_TASK)
         }
     }
 }

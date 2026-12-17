@@ -41,7 +41,7 @@ class InspectorScreenTest {
         }
 
         composeRule.onNodeWithText("Accessibility Inspector").assertIsDisplayed()
-        composeRule.onNodeWithText("No Instagram accessibility events recorded yet.").assertIsDisplayed()
+        composeRule.onNodeWithText("No supported app accessibility events recorded yet.").assertIsDisplayed()
     }
 
     @Test

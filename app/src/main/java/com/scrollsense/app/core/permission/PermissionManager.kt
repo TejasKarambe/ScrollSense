@@ -19,6 +19,7 @@ interface PermissionManager {
     val isAccessibilityEnabledFlow: StateFlow<Boolean>
     fun isAccessibilityEnabled(): Boolean
     fun openAccessibilitySettings(): Boolean
+    fun disableAccessibilityService(): Boolean
     fun refreshPermissionStatus()
 }
 
@@ -52,6 +53,12 @@ class AndroidPermissionManager @Inject constructor(
         } catch (_: ActivityNotFoundException) {
             false
         }
+    }
+
+    override fun disableAccessibilityService(): Boolean {
+        val disabled = ScrollSenseAccessibilityService.requestDisableSelf()
+        refreshPermissionStatus()
+        return disabled
     }
 
     override fun refreshPermissionStatus() {

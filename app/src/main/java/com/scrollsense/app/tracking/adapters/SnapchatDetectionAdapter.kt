@@ -15,6 +15,11 @@ class SnapchatDetectionAdapter(
 
     override val platform: SupportedPlatform = SupportedPlatform.SNAPCHAT
 
+    override val pageContainerContentDescription: String? = config.pageContainerContentDescription
+    override val markerContentDescriptions: Set<String> = config.targetSurfaceContentDescriptions
+    override val stopCaptureBeforeViewId: String? = config.stopCaptureBeforeViewId
+    override val captureTextInPageContainer: Boolean = config.captureTextInPageContainer
+
     override val supportStatus: PlatformSupportStatus =
         if (config.isConfirmed) {
             PlatformSupportStatus.Supported
@@ -26,6 +31,27 @@ class SnapchatDetectionAdapter(
 
     override fun evaluateSurface(snapshot: AccessibilityEventSnapshot): SurfaceEvaluation {
         if (snapshot.packageName != platform.packageName) return SurfaceEvaluation.Uncertain
-        return evaluateAgainstConfig(snapshot, config)
+        if (!config.isConfirmed) return SurfaceEvaluation.Uncertain
+
+        if (snapshot.hasEditText) {
+            return SurfaceEvaluation.ExcludedNonTargetSurface("Chat, search, or comment input open")
+        }
+
+        val hasAllRequiredIds = config.targetSurfaceViewIds.all { it in snapshot.viewIds }
+        val hasOperaContainer = config.targetSurfaceContentDescriptions.all {
+            it in snapshot.matchedContentDescriptions
+        }
+
+        if (hasAllRequiredIds && hasOperaContainer) {
+            val scrollIndex = snapshot.toIndex.takeIf { it >= 0 }
+                ?: snapshot.fromIndex.takeIf { it >= 0 }
+            return SurfaceEvaluation.TargetShortVideo(
+                pageKey = snapshot.structuralPageKey,
+                scrollIndex = scrollIndex,
+                itemCount = snapshot.itemCount,
+            )
+        }
+
+        return SurfaceEvaluation.Uncertain
     }
 }

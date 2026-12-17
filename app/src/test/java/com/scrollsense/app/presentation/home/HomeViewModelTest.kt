@@ -1,19 +1,20 @@
 package com.scrollsense.app.presentation.home
 
+import com.scrollsense.app.blocking.BlockingManager
+import com.scrollsense.app.blocking.UnlockOutcome
+import com.scrollsense.app.blocking.model.BlockingEvaluationState
+import com.scrollsense.app.blocking.model.UnlockMode
 import com.scrollsense.app.core.permission.PermissionManager
-import com.scrollsense.app.core.system.SystemInfoProvider
-import com.scrollsense.app.domain.model.AccessibilityServiceStatus
-import com.scrollsense.app.domain.model.AppSystemInfo
-import com.scrollsense.app.domain.model.DatabaseInitStatus
+import com.scrollsense.app.domain.model.BrainState
 import com.scrollsense.app.domain.model.SupportedPlatform
 import com.scrollsense.app.domain.model.ThemeMode
 import com.scrollsense.app.domain.model.UserPreferences
-import com.scrollsense.app.domain.repository.DatabaseStatusRepository
 import com.scrollsense.app.domain.repository.PreferencesRepository
-import com.scrollsense.app.domain.usecase.LoadDevelopmentStatusUseCase
-import com.scrollsense.app.notifications.NotificationStatusChecker
-import com.scrollsense.app.overlay.OverlayPermissionChecker
-import com.scrollsense.app.tracking.AccessibilityStatusChecker
+import com.scrollsense.app.domain.repository.UsageRepository
+import com.scrollsense.app.domain.repository.VideoCountRecord
+import com.scrollsense.app.domain.util.DateProvider
+import com.scrollsense.app.tracking.adapters.PlatformSupportStatus
+import com.scrollsense.app.tracking.engine.TrackingStateManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -28,9 +29,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -47,11 +49,41 @@ class HomeViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private class FakeUsageRepository : UsageRepository {
+        val dailyTotal = MutableStateFlow(0)
+        val byPlatform = MutableStateFlow<Map<SupportedPlatform, Int>>(emptyMap())
+        val duration = MutableStateFlow(0L)
+
+        override suspend fun recordTransition(
+            packageName: String,
+            localDate: String,
+            timestampMillis: Long,
+            activeSessionId: Long?,
+        ) = 1L
+
+        override suspend fun closeSession(sessionId: Long, endTimeMillis: Long) {}
+        override fun observeDailyTotal(localDate: String): Flow<Int> = dailyTotal
+        override fun observeDailyCountsByPlatform(localDate: String): Flow<Map<SupportedPlatform, Int>> = byPlatform
+        override fun observePackageTotalsBetween(startDate: LocalDate, endDate: LocalDate) = byPlatform
+        override fun observeDailyTotalsBetween(startDate: LocalDate, endDate: LocalDate) =
+            MutableStateFlow<Map<LocalDate, Int>>(emptyMap())
+        override fun observeEventsForDate(localDate: LocalDate) =
+            MutableStateFlow<List<VideoCountRecord>>(emptyList())
+        override fun observeAllDailyTotals() = MutableStateFlow<Map<LocalDate, Int>>(emptyMap())
+        override fun observeTrackedDates() = MutableStateFlow<Set<LocalDate>>(emptySet())
+        override fun observeMeasuredSessionDurationMillis(localDate: LocalDate): Flow<Long> = duration
+        override suspend fun exportLocalUsageJson() = "{}"
+    }
+
     private class FakePermissionManager : PermissionManager {
         val state = MutableStateFlow(false)
         override val isAccessibilityEnabledFlow: StateFlow<Boolean> = state
         override fun isAccessibilityEnabled(): Boolean = state.value
         override fun openAccessibilitySettings(): Boolean = true
+        override fun disableAccessibilityService(): Boolean {
+            state.value = false
+            return true
+        }
         override fun refreshPermissionStatus() {}
     }
 
@@ -64,73 +96,71 @@ class HomeViewModelTest {
         override suspend fun setAcceptedDisclosureVersion(version: Int) {}
         override suspend fun setThemeMode(themeMode: ThemeMode) {}
         override suspend fun setFloatingCounterEnabled(enabled: Boolean) {}
+        override suspend fun setNotificationsEnabled(enabled: Boolean) {}
+        override suspend fun setOverlayPosition(xFraction: Float, yFraction: Float) {}
+        override suspend fun markApproachingNotified(localDate: String) {}
+        override suspend fun markLimitReachedNotified(localDate: String) {}
+        override suspend fun markSummaryNotified(localDate: String) {}
+        override suspend fun setLastKnownServiceConnected(connected: Boolean) {}
     }
 
     @Test
-    fun `reflects live accessibility permission changes including later disable`() = runTest(testDispatcher) {
+    fun `updates brain state counts and tracking banner status reactively`() = runTest(testDispatcher) {
+        val usageRepo = FakeUsageRepository()
         val permissionManager = FakePermissionManager()
-        val viewModel = createViewModel(permissionManager, shouldThrow = false)
+        val trackingStateManager = TrackingStateManager().apply {
+            updateSupportStatuses(
+                mapOf(
+                    SupportedPlatform.INSTAGRAM to PlatformSupportStatus.Supported,
+                    SupportedPlatform.YOUTUBE to PlatformSupportStatus.Unsupported("Pending"),
+                )
+            )
+        }
+        val fakeBlocking = object : BlockingManager {
+            override val evaluationState = MutableStateFlow(BlockingEvaluationState())
+            override suspend fun setRestrictionEnabled(enabled: Boolean) {}
+            override suspend fun setRestrictedPlatform(platform: SupportedPlatform, restricted: Boolean) {}
+            override suspend fun setUnlockMode(mode: UnlockMode) {}
+            override suspend fun setCooldownMinutes(minutes: Int) {}
+            override suspend fun onTransitionCounted(
+                todayCount: Int,
+                dailyLimit: Int,
+                localDate: String,
+                transitionTimestampMillis: Long,
+            ) = false
+            override suspend fun startStrictMode(durationMinutes: Int) {}
+            override suspend fun grantTemporaryUnlock5Min() = UnlockOutcome.Granted
+            override suspend fun performManualUnlock() = UnlockOutcome.Granted
+            override suspend fun syncLimitAndDateState() {}
+        }
+        val viewModel = HomeViewModel(
+            usageRepository = usageRepo,
+            preferencesRepository = FakePreferencesRepository(),
+            permissionManager = permissionManager,
+            trackingStateManager = trackingStateManager,
+            blockingManager = fakeBlocking,
+            dateProvider = object : DateProvider {
+                override fun currentLocalDate() = LocalDate.of(2026, 12, 17)
+                override fun currentTimeMillis() = 1_000L
+                override fun currentZoneId() = ZoneOffset.UTC
+            },
+        )
         val collectJob = launch { viewModel.uiState.collect() }
 
         advanceUntilIdle()
-        val initial = viewModel.uiState.value as HomeUiState.Ready
-        assertEquals(AccessibilityServiceStatus.NotEnabled, initial.summary.accessibilityStatus)
+        assertEquals(TrackingBannerStatus.DISCONNECTED, viewModel.uiState.value.trackingStatus)
+        assertEquals(BrainState.HEALTHY, viewModel.uiState.value.brainState)
 
         permissionManager.state.value = true
+        usageRepo.dailyTotal.value = 125
+        usageRepo.duration.value = 90_000L
         advanceUntilIdle()
-        val granted = viewModel.uiState.value as HomeUiState.Ready
-        assertEquals(AccessibilityServiceStatus.Enabled, granted.summary.accessibilityStatus)
 
-        permissionManager.state.value = false
-        advanceUntilIdle()
-        val disabledAgain = viewModel.uiState.value as HomeUiState.Ready
-        assertEquals(AccessibilityServiceStatus.NotEnabled, disabledAgain.summary.accessibilityStatus)
+        assertEquals(TrackingBannerStatus.CONNECTED, viewModel.uiState.value.trackingStatus)
+        assertEquals(BrainState.CRACKING, viewModel.uiState.value.brainState)
+        assertEquals(125, viewModel.uiState.value.todayCount)
+        assertEquals(90_000L, viewModel.uiState.value.measuredSessionDurationMillis)
 
         collectJob.cancel()
-    }
-
-    @Test
-    fun `emits Error state when status loading fails`() = runTest(testDispatcher) {
-        val permissionManager = FakePermissionManager()
-        val viewModel = createViewModel(permissionManager, shouldThrow = true)
-        val collectJob = launch { viewModel.uiState.collect() }
-
-        advanceUntilIdle()
-        val state = viewModel.uiState.value
-        assertTrue(state is HomeUiState.Error)
-        assertEquals("Simulated failure", (state as HomeUiState.Error).message)
-
-        collectJob.cancel()
-    }
-
-    private fun createViewModel(
-        permissionManager: FakePermissionManager,
-        shouldThrow: Boolean,
-    ): HomeViewModel {
-        val useCase = LoadDevelopmentStatusUseCase(
-            systemInfoProvider = object : SystemInfoProvider {
-                override fun getSystemInfo() = AppSystemInfo("0.1.0", 1, "15", 35, "Test")
-            },
-            accessibilityStatusChecker = object : AccessibilityStatusChecker {
-                override fun checkStatus() = AccessibilityServiceStatus.NotEnabled
-            },
-            databaseStatusRepository = object : DatabaseStatusRepository {
-                override suspend fun initializeAndVerify(): DatabaseInitStatus {
-                    if (shouldThrow) error("Simulated failure")
-                    return DatabaseInitStatus.Initialized(1, "scrollsense.db")
-                }
-            },
-            overlayPermissionChecker = object : OverlayPermissionChecker {
-                override fun canDrawOverlays() = false
-            },
-            notificationStatusChecker = object : NotificationStatusChecker {
-                override fun areNotificationsEnabled() = true
-            },
-        )
-        return HomeViewModel(
-            loadDevelopmentStatus = useCase,
-            permissionManager = permissionManager,
-            preferencesRepository = FakePreferencesRepository(),
-        )
     }
 }
